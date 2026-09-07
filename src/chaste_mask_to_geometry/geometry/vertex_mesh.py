@@ -2,38 +2,48 @@
 # import the necessary libraries
 import numpy as np
 import matplotlib.pyplot as plt
-from skimage import morphology
-from skimage import skeletonize
 from skan import Skeleton, summarize
+from skimage.morphology import skeletonize
+from ..utils.vertex_helpsrs import get_imp_nodes, get_emergent_paths_from_skeleton, flip_path, get_all_directed_paths, path_key, walk_one_face, build_cell_rings
+from ..utils.mesh_writer_helpers import plot_remapped_paths, build_node_remap, remap_rings, write_node_file, write_cell_file_remapped
 
-from utils.vertex_helpsrs import get_imp_nodes, get_emergent_paths_from_skeleton, flip_path, get_all_directed_paths, path_key, walk_one_face, build_cell_rings
-from utils.mesh_writer_helpers import plot_remapped_paths, build_node_remap, remap_rings, write_node_file, write_cell_file_remapped
+def mask_to_vertex_mesh(mask, output_prefix, *, draw_graph=False):
+    """Convert a 2D binary mask of cell walls into Chaste vertex-mesh files.
 
-def mask_to_vertex_mesh(mask_file, output_file_name=None, draw_graph=False, filename_prefix=None):
-    '''
-    This is the main user_facing function that the users will be able to call.
-    Based on my code - later on when we add Nathan's code as well we'll be able to do the image to skeleton conversion as well.
-    This function assumes that the binary file that the user imports is the perfect binary image meaning there are no gaps/holes in the binary file.
+    The mask is skeletonized, junctions are walked into closed cells, and two
+    files are written next to ``output_prefix``:
+
+    * ``{output_prefix}.node`` — vertex coordinates and boundary flags
+    * ``{output_prefix}.cell`` — one node ring per cell
+
+    The mask should be a gap-free 2D array: True / 1 on walls, False / 0
+    elsewhere. Interior holes in the walls will break the walk.
+
     Args:
-        mask_file: The mask file is a binary file that is 1 when a pixel is on (white) and 0 when off (black)
-        Optional - name of the output files.
-        Maybe some others that we'll figure out as we go on building this function
+        mask: 2D array-like of bool or 0/1 values.
+        output_prefix: Path without extension used for the ``.node`` and
+            ``.cell`` files.
+        draw_graph: If True, show a matplotlib plot of the remapped cells.
+
     Returns:
-        The function doesn't return anything, it just writes the node and cell files to the output directory.
-    '''
-    
-    # 1. Read the mask object.
-    binary_image = mask_file
+        None. Results are written to disk.
+    """
+    binary_image = np.asarray(mask)
+    if binary_image.ndim != 2:
+        raise ValueError("mask must be a 2D array of boolean or 0/1 values")
+    binary_image = binary_image.astype(bool)
     
     # 2. Convert the mask object to a skeleton object.
-    skeleton = Skeleton(binary_image)
+    binary_skeleton = skeletonize(binary_image)
+    
+    skan_skeleton = Skeleton(binary_skeleton)
     
     # Displaying branch data for the user to see.
-    branch_data = summarize(skeleton)
+    branch_data = summarize(skan_skeleton)
     
     # 3. Do the walking
     # Get a list of all the emergent paths from the skeleton
-    directed_paths = get_all_directed_paths(skeleton)
+    directed_paths = get_all_directed_paths(skan_skeleton)
 
     print(f"In the uploaded binary image there are {len(directed_paths)} directed paths.")
     
@@ -46,7 +56,7 @@ def mask_to_vertex_mesh(mask_file, output_file_name=None, draw_graph=False, file
         k = path_key(start)
         if k in used_dir:
             continue
-        face = walk_one_face(start, directed_paths, max_steps=50)
+        face = walk_one_face(start, directed_paths, skan_skeleton, max_steps=50)
         if face is None:
             continue
 
@@ -83,9 +93,10 @@ def mask_to_vertex_mesh(mask_file, output_file_name=None, draw_graph=False, file
     
     
     # 5. Draw the graph of the mesh
-    write_node_file(old_to_new, boundary_flags, out_path=filename_prefix + ".node")
-    write_cell_file_remapped(remapped_rings, out_path=filename_prefix + ".cell")
+    prefix = str(output_prefix)
+    write_node_file(old_to_new, boundary_flags, skan_skeleton, out_path=prefix + ".node")
+    write_cell_file_remapped(remapped_rings, out_path=prefix + ".cell")
     if draw_graph:
-        plot_remapped_paths(remapped_rings, old_to_new)
+        plot_remapped_paths(remapped_rings, old_to_new, skan_skeleton)
         
     return None    

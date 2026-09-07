@@ -1,14 +1,30 @@
-# This will be the pyproject.toml file for the chaste_mask_to_geometry package.
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "chaste_mask_to_geometry"
 version = "0.1.0"
-description = "A package to convert a mask to a geometry file for Chaste."
+description = "Convert a binary mask to Chaste vertex-mesh (.node / .cell) files."
+readme = "README.md"
+license = { file = "LICENSE" }
 authors = [
-    { name = "John Doe", email = "john.doe@example.com" }
+    { name = "Varad Puntambekar" }
 ]
+requires-python = ">=3.10"
 dependencies = [
     "numpy",
     "pandas",
     "matplotlib",
+    "scikit-image",
+    "skan",
 ]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

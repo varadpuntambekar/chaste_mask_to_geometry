@@ -117,21 +117,22 @@ def paths_leaving(node_id, directed):
     return out
 
 
-def turn_degrees(incoming, outgoing):
+def turn_degrees(incoming, outgoing, skeleton):
     '''
     Signed turn from incoming wall to outgoing wall, in degrees.
     
     Args:
         incoming: list of 2 node_ids
         outgoing: list of 2 node_ids
+        skeleton: skan Skeleton used to look up node coordinates
     Returns:
-        out: float in radians
+        out: float in degrees
     '''
     # Get the coordinates of the nodes
-    p1 = get_node_coordinates(incoming[0])
-    p2 = get_node_coordinates(incoming[1])
-    p3 = get_node_coordinates(outgoing[0])
-    p4 = get_node_coordinates(outgoing[1])
+    p1 = get_node_coordinates(skeleton, incoming[0])
+    p2 = get_node_coordinates(skeleton, incoming[1])
+    p3 = get_node_coordinates(skeleton, outgoing[0])
+    p4 = get_node_coordinates(skeleton, outgoing[1])
     # Calculate the vectors
     v1 = p2 - p1
     v2 = p4 - p3
@@ -156,7 +157,7 @@ def wrap_0_360(deg):
     return d
 
 
-def next_left_path(incoming, leaving):
+def next_left_path(incoming, leaving, skeleton):
     '''
     Next wall around the node in the +angle direction.
     Drops the reverse of the wall you just arrived on.
@@ -164,6 +165,7 @@ def next_left_path(incoming, leaving):
     Args:
         incoming: list of 2 node_ids
         leaving: list of directed paths that start at the node_id
+        skeleton: skan Skeleton used to look up node coordinates
     Returns:
         best: list of 2 node_ids
     '''
@@ -181,7 +183,7 @@ def next_left_path(incoming, leaving):
         if path[0] != incoming[1]:
             continue
         # Calculate the angle between the incoming and the path
-        ang = wrap_0_360(turn_degrees(incoming, path))
+        ang = wrap_0_360(turn_degrees(incoming, path, skeleton))
         # If the angle is 0 or 360 degrees, skip it
         if ang < 1e-6 or ang > 360.0 - 1e-6:
             continue
@@ -192,7 +194,7 @@ def next_left_path(incoming, leaving):
     return best
 
 
-def walk_one_face(start_path, directed, max_steps=50):
+def walk_one_face(start_path, directed, skeleton, max_steps=50):
     '''
     Left-hand walk from a directed wall.
     Closes only if we are about to traverse start_path again.
@@ -203,6 +205,7 @@ def walk_one_face(start_path, directed, max_steps=50):
     Args:
         start_path: list of 2 node_ids
         directed: list of directed paths
+        skeleton: skan Skeleton used to look up node coordinates
         max_steps: maximum number of steps to take
     Returns:
         loop: list of 2 node_ids
@@ -223,7 +226,7 @@ def walk_one_face(start_path, directed, max_steps=50):
         if len(leaving) < 2:
             return None
         # Get the next left path - This is the key part of the code i.e. we pick the next best path based on the angle between the incoming and outgoing paths
-        chosen = next_left_path(current, leaving)
+        chosen = next_left_path(current, leaving, skeleton)
         if chosen is None:
             return None
         # If the chosen path is the start path, return the loop
