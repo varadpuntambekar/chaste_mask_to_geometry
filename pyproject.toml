@@ -1,0 +1,14 @@
+# This will be the pyproject.toml file for the chaste_mask_to_geometry package.
+
+[project]
+name = "chaste_mask_to_geometry"
+version = "0.1.0"
+description = "A package to convert a mask to a geometry file for Chaste."
+authors = [
+    { name = "John Doe", email = "john.doe@example.com" }
+]
+dependencies = [
+    "numpy",
+    "pandas",
+    "matplotlib",
+]
