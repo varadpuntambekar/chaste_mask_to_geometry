@@ -39,12 +39,6 @@ Gaps, spurs, or broken membranes in the mask will prevent loops from closing, so
 pip install chaste_mask_to_geometry
 ```
 
-For local development from this repository:
-
-```bash
-pip install -e .
-```
-
 ## Usage
 
 Import the single public function and pass a 2D binary mask, an output file prefix, and optionally whether to plot a rough view of the mesh:
@@ -52,7 +46,7 @@ Import the single public function and pass a 2D binary mask, an output file pref
 ```python
 from chaste_mask_to_geometry import mask_to_vertex_mesh
 
-mask_to_vertex_mesh(mask, "out/tissue", draw_graph=False)
+mask_to_vertex_mesh(mask, "tissue", draw_graph=False)
 ```
 
 | Argument | Type | Description |
@@ -68,6 +62,40 @@ The function **does not return a mesh object**. It writes two files next to `out
 
 Those files can then be imported into a Chaste vertex simulation.
 
+Progress messages use Python's `logging` module. The library does not print to stdout. To see them:
+
+```python
+import logging
+logging.basicConfig(level=logging.INFO)
+```
+
+Use `logging.DEBUG` for dumps of example cells and remapped rings.
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See the `LICENSE` file in this repository.
+
+## Documentation
+
+HTML docs are generated from this README and from the `mask_to_vertex_mesh` docstring.
+
+```bash
+pip install -e ".[docs]"
+cd docs
+make html          # write docs/build/html
+make livehtml      # rebuild on save, serve at http://127.0.0.1:8000
+```
+
+Treat warnings as errors (the same check used in tests and Read the Docs):
+
+```bash
+sphinx-build -W -b html docs/source docs/build/html
+```
+
+Isolated environment:
+
+```bash
+pip install tox
+tox -e docs
+```
+
