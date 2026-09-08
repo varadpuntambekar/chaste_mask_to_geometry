@@ -22,10 +22,10 @@ def mask_to_overlapping_spheres(
 
     Planned behaviour: skeletonize the mask, create cells from the vertex mesh algorithm,
     from the cell rings - identify centroid of those rings and they beocome the centre of the spheres.
-    
-    Another approach could include simply identifying the cell centres from important junction nodes - or if feasible 
+
+    Another approach could include simply identifying the cell centres from important junction nodes - or if feasible
     treating important junction nodes as sphere centres themselves. Ultimately generating files that can be used by Chaste for an overlapping-spheres cell population.
-    
+
     This function is not implemented yet.
 
     Parameters

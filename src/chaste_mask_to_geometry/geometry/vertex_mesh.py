@@ -23,6 +23,7 @@ from ..utils.vertex_helpers import (
 
 logger = logging.getLogger(__name__)
 
+
 def mask_to_vertex_mesh(
     mask: ArrayLike,
     output_prefix: str | Path,
@@ -67,18 +68,18 @@ def mask_to_vertex_mesh(
     if binary_image.ndim != 2:
         raise ValueError("mask must be a 2D array of boolean or 0/1 values")
     binary_image = binary_image.astype(bool)
-    
+
     # 2. Convert the mask object to a skeleton object.
     binary_skeleton = skeletonize(binary_image)
-    
+
     skan_skeleton = Skeleton(binary_skeleton)
-    
+
     # 3. Do the walking
     # Get a list of all the emergent paths from the skeleton
     directed_paths = get_all_directed_paths(skan_skeleton)
 
     logger.info("Found %s directed paths in the mask", len(directed_paths))
-    
+
     used_dir = set()
     # List of raw faces
     raw_faces = []
@@ -98,7 +99,6 @@ def mask_to_vertex_mesh(
         # Append the face to the list of raw faces
         raw_faces.append(face)
 
-
     # same cell found from several start walls → keep one
     seen = set()
     all_cell_faces = []
@@ -116,7 +116,7 @@ def mask_to_vertex_mesh(
     )
     if all_cell_faces:
         logger.debug("Example of a cell: %s", all_cell_faces[0])
-        
+
     # 4. Remap the cell faces from skan ids to new ids (skan ids are there for all the nodes - new ids only have important nodes)
     cell_rings = build_cell_rings(all_cell_faces)
     old_to_new, boundary_flags, _node_counts = build_node_remap(cell_rings)
@@ -124,18 +124,19 @@ def mask_to_vertex_mesh(
 
     n_boundary = sum(list(boundary_flags.values()))
     _n_interior = len(boundary_flags) - n_boundary
-    
+
     logger.debug(
         "Example remapped ring: %s",
         remapped_rings[0] if remapped_rings else None,
     )
-    
-    
+
     # 5. Draw the graph of the mesh
     prefix = str(output_prefix)
-    write_node_file(old_to_new, boundary_flags, skan_skeleton, out_path=prefix + ".node")
+    write_node_file(
+        old_to_new, boundary_flags, skan_skeleton, out_path=prefix + ".node"
+    )
     write_cell_file_remapped(remapped_rings, out_path=prefix + ".cell")
     if draw_graph:
         from ..utils.mesh_writer_helpers import plot_remapped_paths
+
         plot_remapped_paths(remapped_rings, old_to_new, skan_skeleton)
-        
