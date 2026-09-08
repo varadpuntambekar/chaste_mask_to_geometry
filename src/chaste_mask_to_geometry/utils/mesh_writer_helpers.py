@@ -1,8 +1,11 @@
+import logging
 from pathlib import Path
 import numpy as np
 
 from collections import Counter
 from .vertex_helpers import get_node_coordinates
+
+logger = logging.getLogger(__name__)
 
     
     
@@ -50,7 +53,7 @@ def write_node_file(old_to_new, boundary, skeleton, out_path="junction_only_embr
                 f"{new_id}\t{float(col)}\t{float(row)}\t{boundary[old]}\n"
             )
 
-    print(f"wrote {out_path} with {n_nodes} nodes")
+    logger.info("Wrote %s with %s nodes", out_path, n_nodes)
     return out_path
 
 
@@ -72,7 +75,7 @@ def write_cell_file_remapped(remapped_rings, out_path="junction_only_embryo.cell
                 + "\t".join(map(str, ring))
                 + f"\t{cell_bdy}\n"
             )
-    print(f"wrote {out_path} with {len(remapped_rings)} cells")
+    logger.info("Wrote %s with %s cells", out_path, len(remapped_rings))
     return out_path
 
 

@@ -62,6 +62,15 @@ The function **does not return a mesh object**. It writes two files next to `out
 
 Those files can then be imported into a Chaste vertex simulation.
 
+Progress messages use Python's `logging` module. The library does not print to stdout. To see them:
+
+```python
+import logging
+logging.basicConfig(level=logging.INFO)
+```
+
+Use `logging.DEBUG` for dumps of example cells and remapped rings.
+
 ## License
 
 MIT. See the `LICENSE` file in this repository.

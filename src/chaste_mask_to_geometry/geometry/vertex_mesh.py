@@ -1,14 +1,17 @@
 # This will have functions to generate a .node and a .cell file from a perfect skeleton file.
 # import the necessary libraries
+import logging
 from pathlib import Path
 
 import numpy as np
-import matplotlib.pyplot as plt
+
 from numpy.typing import ArrayLike
 from skan import Skeleton, summarize
 from skimage.morphology import skeletonize
 from ..utils.vertex_helpers import  get_all_directed_paths, path_key, walk_one_face, build_cell_rings
 from ..utils.mesh_writer_helpers import plot_remapped_paths, build_node_remap, remap_rings, write_node_file, write_cell_file_remapped
+
+logger = logging.getLogger(__name__)
 
 def mask_to_vertex_mesh(
     mask: ArrayLike,
@@ -49,6 +52,15 @@ def mask_to_vertex_mesh(
     ------
     ValueError
         If ``mask`` is not a 2D array.
+
+    Notes
+    -----
+    Progress is reported with the standard library ``logging`` module
+    (logger ``chaste_mask_to_geometry.geometry.vertex_mesh``). The
+    package is silent by default. To see progress::
+
+        import logging
+        logging.basicConfig(level=logging.INFO)
     """
     binary_image = np.asarray(mask)
     if binary_image.ndim != 2:
@@ -67,7 +79,7 @@ def mask_to_vertex_mesh(
     # Get a list of all the emergent paths from the skeleton
     directed_paths = get_all_directed_paths(skan_skeleton)
 
-    print(f"In the uploaded binary image there are {len(directed_paths)} directed paths.")
+    logger.info("Found %s directed paths in the mask", len(directed_paths))
     
     used_dir = set()
 # List of raw faces
@@ -99,9 +111,13 @@ def mask_to_vertex_mesh(
         seen.add(key)
         all_cell_faces.append(face)
 
-    print(f"In the uploaded binary image there are {len(raw_faces)} closed walks, {len(all_cell_faces)} unique cells")
+    logger.info(
+        "Found %s closed walks, %s unique cells",
+        len(raw_faces),
+        len(all_cell_faces),
+    )
     if all_cell_faces:
-        print(f"Example of a cell: {all_cell_faces[0]}")
+        logger.debug("Example of a cell: %s", all_cell_faces[0])
         
     # 4. Remap the cell faces from skan ids to new ids (skan ids are there for all the nodes - new ids only have important nodes)
     cell_rings = build_cell_rings(all_cell_faces)
@@ -111,7 +127,10 @@ def mask_to_vertex_mesh(
     n_boundary = sum(list(boundary_flags.values()))
     n_interior = len(boundary_flags) - n_boundary
     
-    print("example remapped ring:", remapped_rings[0] if remapped_rings else None)
+    logger.debug(
+        "Example remapped ring: %s",
+        remapped_rings[0] if remapped_rings else None,
+    )
     
     
     # 5. Draw the graph of the mesh
@@ -119,6 +138,7 @@ def mask_to_vertex_mesh(
     write_node_file(old_to_new, boundary_flags, skan_skeleton, out_path=prefix + ".node")
     write_cell_file_remapped(remapped_rings, out_path=prefix + ".cell")
     if draw_graph:
+        from ..utils.mesh_writer_helpers import plot_remapped_paths
         plot_remapped_paths(remapped_rings, old_to_new, skan_skeleton)
         
     return None    
