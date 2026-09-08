@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 from numpy.typing import ArrayLike
 from skan import Skeleton, summarize
 from skimage.morphology import skeletonize
-from ..utils.vertex_helpsrs import get_imp_nodes, get_emergent_paths_from_skeleton, flip_path, get_all_directed_paths, path_key, walk_one_face, build_cell_rings
+from ..utils.vertex_helpers import  get_all_directed_paths, path_key, walk_one_face, build_cell_rings
 from ..utils.mesh_writer_helpers import plot_remapped_paths, build_node_remap, remap_rings, write_node_file, write_cell_file_remapped
 
 def mask_to_vertex_mesh(

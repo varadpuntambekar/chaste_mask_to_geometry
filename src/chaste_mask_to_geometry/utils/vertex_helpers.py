@@ -1,5 +1,10 @@
 # This will have internal functions that will help process the skeleton file into a final vertex file
 
+from pathlib import Path
+import numpy as np
+import matplotlib.pyplot as plt
+
+
 def get_imp_nodes(skeleton):
     '''
     Returns a list of all the imp nodes in the skeleton
@@ -243,11 +248,6 @@ def walk_one_face(start_path, directed, skeleton, max_steps=50):
         current = chosen
 
     return None
-
-
-from pathlib import Path
-import numpy as np
-import matplotlib.pyplot as plt
 
 
 def dedupe_faces_by_edge_set(faces):

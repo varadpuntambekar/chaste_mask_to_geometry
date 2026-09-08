@@ -1,8 +1,8 @@
 from pathlib import Path
 import numpy as np
-import matplotlib.pyplot as plt
+
 from collections import Counter
-from .vertex_helpsrs import get_node_coordinates
+from .vertex_helpers import get_node_coordinates
 
     
     
@@ -77,6 +77,7 @@ def write_cell_file_remapped(remapped_rings, out_path="junction_only_embryo.cell
 
 
 def plot_remapped_paths(remapped_rings, old_to_new, skeleton, linewidth=1.2, show_ids=True):
+    import matplotlib.pyplot as plt
     new_to_old = {new: old for old, new in old_to_new.items()}
     fig, ax = plt.subplots(figsize=(8, 8))
     for cid, ring in enumerate(remapped_rings):
