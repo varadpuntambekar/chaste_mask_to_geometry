@@ -4,12 +4,22 @@ import logging
 from pathlib import Path
 
 import numpy as np
-
 from numpy.typing import ArrayLike
-from skan import Skeleton, summarize
+from skan import Skeleton
 from skimage.morphology import skeletonize
-from ..utils.vertex_helpers import  get_all_directed_paths, path_key, walk_one_face, build_cell_rings
-from ..utils.mesh_writer_helpers import plot_remapped_paths, build_node_remap, remap_rings, write_node_file, write_cell_file_remapped
+
+from ..utils.mesh_writer_helpers import (
+    build_node_remap,
+    remap_rings,
+    write_cell_file_remapped,
+    write_node_file,
+)
+from ..utils.vertex_helpers import (
+    build_cell_rings,
+    get_all_directed_paths,
+    path_key,
+    walk_one_face,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -52,15 +62,6 @@ def mask_to_vertex_mesh(
     ------
     ValueError
         If ``mask`` is not a 2D array.
-
-    Notes
-    -----
-    Progress is reported with the standard library ``logging`` module
-    (logger ``chaste_mask_to_geometry.geometry.vertex_mesh``). The
-    package is silent by default. To see progress::
-
-        import logging
-        logging.basicConfig(level=logging.INFO)
     """
     binary_image = np.asarray(mask)
     if binary_image.ndim != 2:
@@ -72,9 +73,6 @@ def mask_to_vertex_mesh(
     
     skan_skeleton = Skeleton(binary_skeleton)
     
-    # Displaying branch data for the user to see.
-    branch_data = summarize(skan_skeleton)
-    
     # 3. Do the walking
     # Get a list of all the emergent paths from the skeleton
     directed_paths = get_all_directed_paths(skan_skeleton)
@@ -82,10 +80,10 @@ def mask_to_vertex_mesh(
     logger.info("Found %s directed paths in the mask", len(directed_paths))
     
     used_dir = set()
-# List of raw faces
+    # List of raw faces
     raw_faces = []
 
-# Iterate through the directed paths
+    # Iterate through the directed paths
     for start in directed_paths:
         k = path_key(start)
         if k in used_dir:
@@ -94,14 +92,14 @@ def mask_to_vertex_mesh(
         if face is None:
             continue
 
-    # For every path in the face - add that to the used path directory (used_dir)
+        # For every path in the face - add that to the used path set (used_dir)
         for path in face:
             used_dir.add(path_key(path))
         # Append the face to the list of raw faces
         raw_faces.append(face)
 
 
-# same cell found from several start walls → keep one
+    # same cell found from several start walls → keep one
     seen = set()
     all_cell_faces = []
     for face in raw_faces:
@@ -121,11 +119,11 @@ def mask_to_vertex_mesh(
         
     # 4. Remap the cell faces from skan ids to new ids (skan ids are there for all the nodes - new ids only have important nodes)
     cell_rings = build_cell_rings(all_cell_faces)
-    old_to_new, boundary_flags, node_counts = build_node_remap(cell_rings)
+    old_to_new, boundary_flags, _node_counts = build_node_remap(cell_rings)
     remapped_rings = remap_rings(cell_rings, old_to_new)
 
     n_boundary = sum(list(boundary_flags.values()))
-    n_interior = len(boundary_flags) - n_boundary
+    _n_interior = len(boundary_flags) - n_boundary
     
     logger.debug(
         "Example remapped ring: %s",
@@ -141,4 +139,3 @@ def mask_to_vertex_mesh(
         from ..utils.mesh_writer_helpers import plot_remapped_paths
         plot_remapped_paths(remapped_rings, old_to_new, skan_skeleton)
         
-    return None    

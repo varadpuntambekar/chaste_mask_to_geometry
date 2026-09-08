@@ -82,7 +82,7 @@ def write_cell_file_remapped(remapped_rings, out_path="junction_only_embryo.cell
 def plot_remapped_paths(remapped_rings, old_to_new, skeleton, linewidth=1.2, show_ids=True):
     import matplotlib.pyplot as plt
     new_to_old = {new: old for old, new in old_to_new.items()}
-    fig, ax = plt.subplots(figsize=(8, 8))
+    ax = plt.figure(figsize=(8, 8)).gca()
     for cid, ring in enumerate(remapped_rings):
         pts = np.array(
             [get_node_coordinates(skeleton, new_to_old[n]) for n in ring], dtype=float
