@@ -1,13 +1,21 @@
 # This will have functions to generate a .node and a .cell file from a perfect skeleton file.
 # import the necessary libraries
+from pathlib import Path
+
 import numpy as np
 import matplotlib.pyplot as plt
+from numpy.typing import ArrayLike
 from skan import Skeleton, summarize
 from skimage.morphology import skeletonize
 from ..utils.vertex_helpsrs import get_imp_nodes, get_emergent_paths_from_skeleton, flip_path, get_all_directed_paths, path_key, walk_one_face, build_cell_rings
 from ..utils.mesh_writer_helpers import plot_remapped_paths, build_node_remap, remap_rings, write_node_file, write_cell_file_remapped
 
-def mask_to_vertex_mesh(mask, output_prefix, *, draw_graph=False):
+def mask_to_vertex_mesh(
+    mask: ArrayLike,
+    output_prefix: str | Path,
+    *,
+    draw_graph: bool = False,
+) -> None:
     """Convert a 2D binary mask of cell walls into Chaste vertex-mesh files.
 
     The mask is skeletonized, junctions are walked into closed cells, and two
@@ -19,14 +27,28 @@ def mask_to_vertex_mesh(mask, output_prefix, *, draw_graph=False):
     The mask should be a gap-free 2D array: True / 1 on walls, False / 0
     elsewhere. Interior holes in the walls will break the walk.
 
-    Args:
-        mask: 2D array-like of bool or 0/1 values.
-        output_prefix: Path without extension used for the ``.node`` and
-            ``.cell`` files.
-        draw_graph: If True, show a matplotlib plot of the remapped cells.
+    Parameters
+    ----------
+    mask : array-like of bool or {0, 1}, shape (N, M)
+        Membrane mask. ``1`` / ``True`` on walls, ``0`` / ``False``
+        elsewhere. Walls must be connected with no gaps.
+    output_prefix : str or path-like
+        Path without extension. Writes ``{output_prefix}.node`` and
+        ``{output_prefix}.cell``.
+    draw_graph : bool, optional
+        If True, show a matplotlib plot of the remapped cells.
+        Default is False.
 
-    Returns:
-        None. Results are written to disk.
+    Returns
+    -------
+    None
+        The function does not return a mesh object. Results are written
+        to disk as ``.node`` and ``.cell`` files for Chaste.
+
+    Raises
+    ------
+    ValueError
+        If ``mask`` is not a 2D array.
     """
     binary_image = np.asarray(mask)
     if binary_image.ndim != 2:
