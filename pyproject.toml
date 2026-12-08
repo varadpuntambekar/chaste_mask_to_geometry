@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "chaste_mask_to_geometry"
 version = "0.1.0"
 description = "Convert a binary mask to Chaste vertex-mesh (.node / .cell) files."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Varad Puntambekar" }
 ]
@@ -32,6 +33,11 @@ dev = [
     "chaste_mask_to_geometry[test,docs]",
     "ruff",
 ]
+
+[project.urls]
+Homepage = "https://github.com/varadpuntambekar/chaste_mask_to_geometry"
+Repository = "https://github.com/varadpuntambekar/chaste_mask_to_geometry"
+Issues = "https://github.com/varadpuntambekar/chaste_mask_to_geometry/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
