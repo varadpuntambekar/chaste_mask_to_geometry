@@ -1,0 +1,45 @@
+# Run tests and lint on a clean machine for every push and pull request.
+name: CI
+
+# Run the workflow on every push and pull request
+# Heavily commented to also work as a tutorial for github actions
+on:
+  push:
+  pull_request:
+
+# Permissions for the workflow
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    # Strategy means how do we want to run the tests (here meaning 3 versions in parallel) and what do we do if some fail - here we don't just stop if one fails we run all to get a complete picture
+    strategy:
+      # Continue running tests even if some fail
+      fail-fast: false
+      # Test on multiple Python versions
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Check out the repository # These are standard github actions that are available
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }} # This is a github action that sets up the Python version
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install the package with test and dev extras # This is a custom step to install the package with the test and dev extras
+        run:
+          | # This is a shell command to install the package with the test and dev extras - Github actions run on a new ubuntu machine - so these are basically terminal commands that we want to run on the machine
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test,dev]"
+
+      - name: Lint with Ruff # Same here these are more terminal commands we want to run - where ruff checks for any code issues
+        run: ruff check src tests
+
+      - name: Run tests # This terminal command runs the tests defined by the pytest library and called using the assert keyword in the code - These are basically the tests we want to run on the code
+        run: pytest

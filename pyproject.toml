@@ -22,9 +22,35 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest"]
+docs = [
+    "sphinx",
+    "pydata-sphinx-theme",
+    "myst-parser",
+    "sphinx-autobuild",
+]
+dev = [
+    "chaste_mask_to_geometry[test,docs]",
+    "ruff",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",  # pycodestyle errors
+    "W",  # pycodestyle warnings
+    "F",  # pyflakes (unused imports/variables)
+    "I",  # isort
+]
+ignore = [
+    "E501",  # line length; ruff format handles code wrapping
+]

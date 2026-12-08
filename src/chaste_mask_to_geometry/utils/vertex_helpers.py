@@ -1,107 +1,109 @@
 # This will have internal functions that will help process the skeleton file into a final vertex file
 
+import numpy as np
+
+
 def get_imp_nodes(skeleton):
-    '''
+    """
     Returns a list of all the imp nodes in the skeleton
     IMP nodes are the nodes that have a degree of 3
     checks if there are any other nodes in extreme vicinity like within 2-3 pixels and removes them from the list
-    '''
-    imp_nodes = [i for i, d in enumerate(skeleton.degrees) if i > 0 and d == 3] # degree must be 3 as boundary for the mesh is still internal for the skeletonized image.
+    """
+    imp_nodes = [
+        i for i, d in enumerate(skeleton.degrees) if i > 0 and d == 3
+    ]  # degree must be 3 as boundary for the mesh is still internal for the skeletonized image.
     return imp_nodes
 
+
 def get_node_coordinates(skeleton, node_id):
-    '''
+    """
     Returns the coordinates of the node
     first y and then x i.e. row and column
-    '''
+    """
     return skeleton.coordinates[node_id]
 
+
 def get_emergent_paths_from_skeleton(node_id, skeleton):
-    '''
+    """
     Identifies all the relevant skeleton.paths that emerge from a node
     We don't want paths that end at a non_imp node hence we only select for those paths that end at an imp node
     Paths must start from that node_id
-    '''
+    """
     paths_emerging = []
     for i in range(skeleton.n_paths):
         new_path = [skeleton.path(i)[0], skeleton.path(i)[-1]]
-        if new_path[0] == node_id:
-                # Only add the path if it's not already in the list
-                if new_path not in paths_emerging:       
-                    paths_emerging.append(new_path)
-            
+        if new_path[0] == node_id and new_path not in paths_emerging:
+            # Only add the path if it's not already in the list
+            paths_emerging.append(new_path)
     return paths_emerging
-    
+
 
 def get_emergent_paths_from_undirected_paths(node_id, undirected_paths):
-    '''
+    """
     Args:
         node_id: node_id of the node
         undirected_paths: list of undirected paths
     Returns:
         list of emergent paths from the node_id
-    '''
+    """
     paths_emerging = []
     for i in undirected_paths:
         if i[0] == node_id:
             paths_emerging.append(i)
-    
     return paths_emerging
 
+
 def flip_path(path):
-    '''
+    """
     Args:
         path: list of 2 node_ids
     Returns:
         path: list of 2 node_ids in reverse order
-    '''
+    """
     return path[::-1]
 
 
 def get_all_directed_paths(skeleton):
-    '''
+    """
     Args:
         skeleton: skeleton object
     Returns:
         all_directed_paths: list of all directed paths - one path is a list of 2 node_ids
-    '''
+    """
     undirected_paths = []
 
     for i in get_imp_nodes(skeleton):
         for j in get_emergent_paths_from_skeleton(i, skeleton):
-            undirected_paths.append(j)
-    
+            undirected_paths.append(j)  # noqa: PERF402
     all_directed_paths = []
     for i in undirected_paths:
         all_directed_paths.append(i)
         all_directed_paths.append(flip_path(i))
-    
     return all_directed_paths
 
 
 def path_key(path):
-    '''
+    """
     Args:
         path: list of 2 node_ids
     Returns:
         path_key: tuple of 2 node_ids
-    '''
+    """
     return (int(path[0]), int(path[1]))
 
 
 def paths_leaving(node_id, directed):
-    '''
+    """
     Every directed wall that starts at this node (both orientations).
-    
     Args:
         node_id: node_id of the node
         directed: list of directed paths
     Returns:
         out: list of directed paths that start at the node_id
-    '''
+    """
     node_id = int(node_id)
     out = []
-    seen = set() # Set to keep track of the paths that have been seen
+    seen = set()  # Set to keep track of the paths that have been seen
     for path in directed:
         # Convert the path to a list of node_ids
         p = [int(path[0]), int(path[1])]
@@ -118,16 +120,15 @@ def paths_leaving(node_id, directed):
 
 
 def turn_degrees(incoming, outgoing, skeleton):
-    '''
+    """
     Signed turn from incoming wall to outgoing wall, in degrees.
-    
     Args:
         incoming: list of 2 node_ids
         outgoing: list of 2 node_ids
         skeleton: skan Skeleton used to look up node coordinates
     Returns:
         out: float in degrees
-    '''
+    """
     # Get the coordinates of the nodes
     p1 = get_node_coordinates(skeleton, incoming[0])
     p2 = get_node_coordinates(skeleton, incoming[1])
@@ -136,7 +137,6 @@ def turn_degrees(incoming, outgoing, skeleton):
     # Calculate the vectors
     v1 = p2 - p1
     v2 = p4 - p3
-    
     # Calculate the dot product
     dot = float(v1[0] * v2[0] + v1[1] * v2[1])
     # Calculate the cross product
@@ -146,9 +146,9 @@ def turn_degrees(incoming, outgoing, skeleton):
 
 
 def wrap_0_360(deg):
-    '''
+    """
     Wraps the angle to the range 0 to 360 degrees
-    '''
+    """
     # Get the angle in degrees
     d = float(deg) % 360.0
     # If the angle is less than 0, add 360 degrees to it
@@ -158,22 +158,21 @@ def wrap_0_360(deg):
 
 
 def next_left_path(incoming, leaving, skeleton):
-    '''
+    """
     Next wall around the node in the +angle direction.
     Drops the reverse of the wall you just arrived on.
-    
     Args:
         incoming: list of 2 node_ids
         leaving: list of directed paths that start at the node_id
         skeleton: skan Skeleton used to look up node coordinates
     Returns:
         best: list of 2 node_ids
-    '''
+    """
     # Get the reverse of the incoming wall
     reverse = [incoming[1], incoming[0]]
     # Initialize the best path and the best angle
     best = None
-    best_ang = 361.0 
+    best_ang = 361.0
     # Iterate through the leaving paths
     for path in leaving:
         # If the path is the reverse of the incoming wall, skip it
@@ -195,13 +194,11 @@ def next_left_path(incoming, leaving, skeleton):
 
 
 def walk_one_face(start_path, directed, skeleton, max_steps=50):
-    '''
+    """
     Left-hand walk from a directed wall.
     Closes only if we are about to traverse start_path again.
     Does not mark anything used; caller does that if the walk closes.
-    
     This function is to get one face from a particular starting path.
-    
     Args:
         start_path: list of 2 node_ids
         directed: list of directed paths
@@ -209,7 +206,7 @@ def walk_one_face(start_path, directed, skeleton, max_steps=50):
         max_steps: maximum number of steps to take
     Returns:
         loop: list of 2 node_ids
-    '''
+    """
     # Initialise the starting paths
     start_path = [int(start_path[0]), int(start_path[1])]
     # Initialise the loop
@@ -245,20 +242,14 @@ def walk_one_face(start_path, directed, skeleton, max_steps=50):
     return None
 
 
-from pathlib import Path
-import numpy as np
-import matplotlib.pyplot as plt
-
-
 def dedupe_faces_by_edge_set(faces):
-    '''
+    """
     Remove duplicate faces found from different start paths.
-    
     Args:
         faces: list of lists of lists of node_ids
     Returns:
         unique: list of lists of lists of node_ids with no duplicates
-    '''
+    """
     seen = set()
     unique = []
     for face in faces:
@@ -273,7 +264,6 @@ def dedupe_faces_by_edge_set(faces):
 
 def face_to_node_ring(face):
     """Face is list of directed [start, end] paths in walk order -> node ring.
-    
     Args:
         face: list of lists of node_ids example: Face 0 [[136, 262], [262, 604], [604, 625], [625, 377], [377, 196], [196, 136]]
     Returns:
@@ -284,8 +274,10 @@ def face_to_node_ring(face):
     nodes = [int(p[0]) for p in face]
     # basic closure consistency check: end of each edge equals start of next
     for i in range(len(face)):
-        a0, b0 = face[i]
-        a1, b1 = face[(i + 1) % len(face)]
+        _a0, b0 = face[i]
+        a1, _b1 = face[
+            (i + 1) % len(face)
+        ]  # Ruff asked me to use an underscore to indicate that the variable is not used
         # If the end of the current edge does not equal the start of the next edge, return None
         if int(b0) != int(a1):
             return None
@@ -296,15 +288,14 @@ def face_to_node_ring(face):
 
 
 def build_cell_rings(all_cell_faces):
-    '''
+    """
     This function is to build the cell rings from the all_cell_faces.
-    
     Args:
         all_cell_faces: list of lists of lists of node_ids
     Returns:
         rings: list of lists of node_ids
         Used for plotting the cell
-    '''
+    """
     # Remove duplicate faces found from different start paths
     unique_faces = dedupe_faces_by_edge_set(all_cell_faces)
     rings = []
